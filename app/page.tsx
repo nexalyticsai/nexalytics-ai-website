@@ -2100,35 +2100,86 @@ export default function HomePage() {
   </section>
 
   <section id="about" className="py-24 relative z-10 scroll-mt-20">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
         <div>
-          <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Protocol & Values</span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold mt-2 mb-6 text-white">Autonomous Engineering & Intelligence Protocol</h2>
-          <div className="space-y-4 text-gray-300 text-sm leading-relaxed">
-            <p><strong className="text-white">Our Mission:</strong> To eliminate development latency by autonomously engineering production-grade Data Analytics, UI/UX systems, AI agent evaluation suites, and Full-Stack code in hours rather than months.</p>
-            <p><strong className="text-white">Our Architecture:</strong> To establish the technical benchmark for autonomous systems engineering, empowering teams to eliminate prompt injection vulnerabilities, database concurrency bottlenecks, and runtime drift.</p>
-            <p><strong className="text-white">Foundational Core Values:</strong> Zero Latency (machine-speed execution), Deterministic Runtime (sub-5ms enforcement), and Enterprise Precision (verifiable database & model telemetry).</p>
+          <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Autonomous Systems Architecture &amp; Runtime Guard Lab</span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold mt-2 mb-6 text-white">About Nexalytics AI</h2>
+          <p className="text-gray-300 text-sm sm:text-base leading-relaxed">
+            Nexalytics AI was engineered to eliminate the coordination drag, timezone delays, and silent runtime failures of traditional software and AI development. Instead of slow discovery calls, vague estimates, and open-ended hourly retainers, we operate as a 100% asynchronous, machine-speed engineering infrastructure—turning complex data, ML, and full-stack specifications into production-ready systems.
+          </p>
+        </div>
+
+        <div className="p-8 rounded-3xl border border-white/15 bg-white/[0.03] space-y-5 shadow-[0_0_40px_rgba(0,0,0,0.6)]" data-tilt data-tilt-max="6">
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-mono text-brandNeon uppercase tracking-widest font-bold">Mission</span>
+            <p className="text-gray-200 text-sm leading-relaxed">
+              To replace fragile, high-overhead consulting with deterministic, self-verifying AI and data infrastructure that enterprises can deploy, audit, and own from day one.
+            </p>
+          </div>
+          <div className="border-t border-white/10 pt-5 space-y-1.5">
+            <span className="text-[11px] font-mono text-cyan-300 uppercase tracking-widest font-bold">Vision</span>
+            <p className="text-gray-200 text-sm leading-relaxed">
+              To set the operational standard for autonomous software delivery—where every data pipeline, full-stack application, and AI guardrail ships with mathematical predictability, sub-5ms runtime safety, and zero vendor lock-in.
+            </p>
+          </div>
+          <div className="pt-1 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono">
+              <span>🌐</span> GAIGI Connect · Geneva AI Governance Ecosystem
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brandNeon/10 border border-brandNeon/30 text-brandNeon text-[10px] font-mono">
+              <span>⚡</span> Zero-Retainer · Async Execution
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-t border-white/10 pt-10">
+          <div>
+            <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Engineering Standards</span>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1">Core Engineering Principles &amp; Trust Pillars</h3>
           </div>
         </div>
 
-        <div className="p-8 rounded-3xl border border-white/15 bg-white/[0.03] flex flex-col sm:flex-row items-center gap-6 shadow-[0_0_40px_rgba(0,0,0,0.6)]" data-tilt data-tilt-max="6">
-          <img src="https://rjdavx8ozyznxeyh.public.blob.vercel-storage.com/production/websites/uploaded-media/supawork-image-20241204T060514212Z-GGa9V05Obf6N0Qerc33qjiVrY3GwCF.png" alt="Deepak Kumar" className="w-32 h-32 rounded-full object-cover object-top border-2 border-brandNeon shadow-[0_0_30px_rgba(0,255,170,0.5)] shrink-0" />
-          <div className="space-y-2.5 text-center sm:text-left">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="p-6 rounded-2xl border border-white/10 border-t-2 border-t-brandNeon bg-white/[0.03] flex flex-col justify-between">
             <div>
-              <h3 className="text-xl font-bold text-white">Deepak Kumar</h3>
-              <p className="text-brandNeon text-xs font-mono">Founder & Principal Systems Architect</p>
+              <div className="text-[11px] font-mono text-brandNeon font-bold mb-2">PILLAR 01</div>
+              <h4 className="text-base font-bold text-white mb-2">Deterministic Execution</h4>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Every pipeline, UI system, and agent guardrail is stress-tested inside isolated, zero-PII sandboxes before delivery—ensuring zero hallucinated outputs or silent schema breaks in production.
+              </p>
             </div>
-            <p className="text-gray-300 text-xs leading-relaxed">
-              Architecting autonomous analytics pipelines, deterministic AST agent evaluation harnesses, and full-stack runtime systems for high-growth engineering teams.
-            </p>
-            <div className="pt-1 flex flex-wrap justify-center sm:justify-start gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono">
-                <span>🌐</span> GAIGI Connect · Geneva AI Governance Ecosystem
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brandNeon/10 border border-brandNeon/30 text-brandNeon text-[10px] font-mono">
-                <span>⚡</span> Zero-Retainer · Async Execution
-              </span>
+          </div>
+
+          <div className="p-6 rounded-2xl border border-white/10 border-t-2 border-t-cyan-400 bg-white/[0.03] flex flex-col justify-between">
+            <div>
+              <div className="text-[11px] font-mono text-cyan-300 font-bold mb-2">PILLAR 02</div>
+              <h4 className="text-base font-bold text-white mb-2">100% IP &amp; Code Ownership</h4>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Clients receive clean, modular GitHub repositories, PostgreSQL schemas, FastAPI services, and telemetry dashboards with full documentation and zero recurring lock-in.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl border border-white/10 border-t-2 border-t-purple-400 bg-white/[0.03] flex flex-col justify-between">
+            <div>
+              <div className="text-[11px] font-mono text-purple-300 font-bold mb-2">PILLAR 03</div>
+              <h4 className="text-base font-bold text-white mb-2">Sub-5ms Runtime Security</h4>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Built with stateless AST enforcement, strict input/output validation, and zero data retention to protect enterprise workflows against prompt injection, data leakage, and model drift.
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl border border-white/10 border-t-2 border-t-brandOrange bg-white/[0.03] flex flex-col justify-between">
+            <div>
+              <div className="text-[11px] font-mono text-brandOrange font-bold mb-2">PILLAR 04</div>
+              <h4 className="text-base font-bold text-white mb-2">Asynchronous Precision</h4>
+              <p className="text-xs text-gray-300 leading-relaxed">
+                Structured intake specifications replace endless status meetings—delivering fixed-scope, benchmarked milestones with transparent telemetry at every commit.
+              </p>
             </div>
           </div>
         </div>

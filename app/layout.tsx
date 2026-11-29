@@ -78,9 +78,8 @@ const jsonLd = {
         "Next.js & FastAPI Microservices"
       ],
       founder: {
-        "@type": "Person",
-        name: "Deepak Kumar",
-        jobTitle: "Founder & Principal Systems Architect"
+        "@type": "Organization",
+        name: "Nexalytics AI"
       },
       sameAs: [
         "https://www.linkedin.com/company/nexalytics-ai",
