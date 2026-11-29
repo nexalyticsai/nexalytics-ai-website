@@ -122,6 +122,7 @@ export default function HomePage() {
       const t = raw.trim();
       if (!t || t.length < 4 || t.length > 500) return false;
       if (/^(javascript|data|vbscript|file):/i.test(t)) return false;
+      if (/[<>]/.test(t)) return false;
       if (/^https?:\/\//i.test(t)) {
         try {
           const u = new URL(t);
@@ -131,6 +132,16 @@ export default function HomePage() {
         }
       }
       return /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(\/[^\s<>"']*)?$/i.test(t);
+    }
+
+    function isSafeEndpointOrRepo(raw: string) {
+      const t = raw.trim();
+      if (!t || t.length < 3 || t.length > 500) return false;
+      if (/^(javascript|data|vbscript|file):/i.test(t)) return false;
+      if (/[<>]/.test(t)) return false;
+      if (isSafeUrlOrRepo(t)) return true;
+      // Allow short repo slugs (org/repo) or API endpoint paths (/v1/agent, POST /api/chat)
+      return /^((GET|POST|PUT|PATCH|DELETE)\s+)?\/[^\s<>"']+$/i.test(t) || /^[a-z0-9_.-]+\/[a-z0-9_./-]+$/i.test(t);
     }
 
     function makeTicketId() {
@@ -632,9 +643,37 @@ export default function HomePage() {
       }
       const radio = document.querySelector(`input[name="Delivery Timeline"][value="${targetTimeline}"]`) as HTMLInputElement | null;
       if (radio) radio.checked = true;
+
+      const badge = document.getElementById("syncedTimelineBadge");
+      if (badge) {
+        if (optionValue === "Complimentary 24h Staging Benchmark") badge.innerText = "24-Hour Async Dry-Run";
+        else if (optionValue.includes("$499")) badge.innerText = "48-Hour Turnaround";
+        else if (optionValue.includes("$999")) badge.innerText = "72-Hour Delivery";
+        else if (optionValue.includes("$1,499")) badge.innerText = "5-Day Sprint";
+        else if (optionValue.includes("$1,999")) badge.innerText = "7-Day Sprint";
+        else badge.innerText = targetTimeline;
+      }
+
+      document.querySelectorAll<HTMLButtonElement>("[data-track-option]").forEach((btn) => {
+        const isMatch = btn.getAttribute("data-track-option") === optionValue;
+        btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
+        if (isMatch) {
+          btn.className = "text-left p-3 rounded-xl border border-brandNeon bg-brandNeon/15 text-white transition cursor-pointer shadow-[0_0_16px_rgba(0,255,170,0.18)]";
+        } else {
+          btn.className = "text-left p-3 rounded-xl border border-white/15 bg-[#02141a] text-slate-300 hover:border-brandNeon/50 transition cursor-pointer";
+        }
+      });
+
+      const submitBtn = document.getElementById("submitBtn");
+      if (submitBtn && !(submitBtn as HTMLButtonElement).disabled) {
+        submitBtn.innerHTML =
+          optionValue === "Complimentary 24h Staging Benchmark"
+            ? "<span>Start Free 24h Dry-Run (Zero-Call Async) →</span>"
+            : "<span>Submit Async Architecture Spec (<30s) →</span>";
+      }
     };
 
-    w.selectSprintOption = (optionValue: string) => {
+    w.pickInquiryTrack = (optionValue: string) => {
       const sel = document.getElementById("serviceSelectDropdown") as HTMLSelectElement | null;
       if (sel) {
         if (!Array.from(sel.options).some((opt) => opt.value === optionValue)) {
@@ -646,6 +685,10 @@ export default function HomePage() {
         sel.value = optionValue;
       }
       w.syncTimelineWithService(optionValue);
+    };
+
+    w.selectSprintOption = (optionValue: string) => {
+      w.pickInquiryTrack(optionValue);
       const targetHash = optionValue === "Complimentary 24h Staging Benchmark" ? "#free-audit" : "#inquiry";
       try {
         history.replaceState(null, "", targetHash);
@@ -654,9 +697,14 @@ export default function HomePage() {
       }
       const contactSection = document.getElementById("inquiry");
       if (contactSection) contactSection.scrollIntoView({ behavior: "smooth" });
-      const nameInput = document.getElementById("inquiryName") as HTMLInputElement | null;
-      if (nameInput) nameInput.focus({ preventScroll: true });
+      const emailInput = document.getElementById("inquiryEmail") as HTMLInputElement | null;
+      if (emailInput) emailInput.focus({ preventScroll: true });
     };
+
+    w.syncTimelineWithService(
+      (document.getElementById("serviceSelectDropdown") as HTMLSelectElement | null)?.value ||
+        "Autonomous Data Analytics ($499)"
+    );
 
     w.handleContactSubmit = async (e: Event) => {
       e.preventDefault();
@@ -672,31 +720,30 @@ export default function HomePage() {
         return;
       }
 
-      const fullName = sanitizeText((document.getElementById("inquiryName") as HTMLInputElement)?.value, 120);
+      const rawFullName = sanitizeText((document.getElementById("inquiryName") as HTMLInputElement)?.value, 120);
       const email = sanitizeText((document.getElementById("inquiryEmail") as HTMLInputElement)?.value, 200);
       const contactNo = sanitizeText((document.getElementById("inquiryContact") as HTMLInputElement)?.value, 120);
       const repoUrl = sanitizeText((document.getElementById("inquiryRepo") as HTMLInputElement)?.value, 400);
       const service = (document.getElementById("serviceSelectDropdown") as HTMLSelectElement)?.value || "";
       const timelineEl = document.querySelector('input[name="Delivery Timeline"]:checked') as HTMLInputElement | null;
       const timeline = timelineEl ? timelineEl.value : "Autonomous Sprint (48–72 Hours)";
-      const details = sanitizeText((document.getElementById("inquiryDetails") as HTMLTextAreaElement)?.value, 2000);
+      const rawDetails = sanitizeText((document.getElementById("inquiryDetails") as HTMLTextAreaElement)?.value, 2000);
 
-      if (fullName.length < 2) {
-        if (errBox) { errBox.innerText = "Please enter your full name."; errBox.classList.remove("hidden"); }
-        return;
-      }
       if (!isValidEmail(email)) {
         if (errBox) { errBox.innerText = "Please enter a valid work email address."; errBox.classList.remove("hidden"); }
         return;
       }
-      if (repoUrl && !isSafeUrlOrRepo(repoUrl)) {
-        if (errBox) { errBox.innerText = "Target Repo / Staging URL must be a safe HTTPS URL or repo path."; errBox.classList.remove("hidden"); }
+      if (repoUrl && !isSafeEndpointOrRepo(repoUrl)) {
+        if (errBox) { errBox.innerText = "Target Repo / Endpoint must be a safe URL, repo path, or API endpoint."; errBox.classList.remove("hidden"); }
         return;
       }
-      if (details.length < 10) {
-        if (errBox) { errBox.innerText = "Please share brief technical requirements (at least 10 characters)."; errBox.classList.remove("hidden"); }
+      if (rawDetails.length < 6 && !repoUrl) {
+        if (errBox) { errBox.innerText = "Paste your repo/endpoint or a quick 2-line bottleneck summary."; errBox.classList.remove("hidden"); }
         return;
       }
+
+      const fullName = rawFullName.length >= 2 ? rawFullName : sanitizeText(email.split("@")[0] || "Async Lead", 120);
+      const details = rawDetails || `Async audit requested for: ${repoUrl}`;
 
       const btn = document.getElementById("submitBtn") as HTMLButtonElement | null;
       if (btn) {
@@ -756,8 +803,8 @@ export default function HomePage() {
       `;
       document.getElementById("contactTicketReceipt")?.classList.remove("hidden");
       if (btn) {
-        btn.innerHTML = "<span>Initialize Sandbox Pipeline (Zero-Call Async) →</span>";
         btn.disabled = false;
+        w.syncTimelineWithService(service);
       }
     };
 
@@ -1081,13 +1128,13 @@ export default function HomePage() {
         <div className="flex flex-wrap gap-3.5 font-semibold text-sm mb-5">
           <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Complimentary 24h Staging Benchmark')"); }}
                   className="bg-brandOrange hover:bg-brandOrangeHover text-black font-extrabold px-6 py-3.5 rounded-full transition shadow-[0_0_25px_rgba(255,89,0,0.35)] hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer">
-            <span>Start Free 24h Dry-Run Audit</span>
+            <span>Start a Free 24h Pipeline/Agent Dry-Run</span>
             <span className="text-xs font-mono">→</span>
           </button>
-          <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "openIngressModal('Autonomous Data Analytics ($499)')"); }}
+          <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Autonomous Data Analytics ($499)')"); }}
                   className="bg-brandNeon/15 hover:bg-brandNeon text-brandNeon hover:text-black border border-brandNeon/40 px-6 py-3.5 rounded-full backdrop-blur-md transition flex items-center gap-2 shadow-[0_0_20px_rgba(0,255,170,0.25)] hover:scale-105 cursor-pointer">
-            <span>Initialize Instant Sprint ($499+)</span>
-            <span className="font-mono text-xs">⚡</span>
+            <span>Submit Async Architecture Spec</span>
+            <span className="font-mono text-xs">↓</span>
           </button>
           <a href="#sandbox"
              className="bg-white/10 hover:bg-white/20 text-white border border-white/25 px-6 py-3.5 rounded-full backdrop-blur-md transition flex items-center gap-2 hover:scale-105">
@@ -1103,8 +1150,8 @@ export default function HomePage() {
 
         <div className="flex flex-wrap items-center gap-3.5 text-xs font-mono text-gray-400 pt-2">
           <span className="flex items-center gap-1.5"><span className="text-brandGreen">✓</span> Sub-5ms AST Runtime Gate</span>
-          <span className="flex items-center gap-1.5"><span className="text-brandGreen">✓</span> 100% Repository & Telemetry Handover</span>
-          <span className="flex items-center gap-1.5 text-brandNeon"><span>⚡</span> 100% Async (No Calls · No WhatsApp)</span>
+          <span className="flex items-center gap-1.5"><span className="text-brandGreen">✓</span> 100% Repo &amp; IP Ownership</span>
+          <span className="flex items-center gap-1.5 text-brandNeon"><span>⚡</span> Zero Discovery Calls · Fixed Sprints $499–$1,999</span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[11px]">
             <span>🌐</span> International Geneva AI Governance (GAIGI Connect)
           </span>
@@ -1373,7 +1420,7 @@ export default function HomePage() {
             <p className="text-gray-300 text-xs leading-relaxed">End-to-end pipelines, predictive models, and executive BI telemetry deployed in hours.</p>
           </div>
           <div className="mt-5 pt-3 border-t border-white/10 text-xs font-mono text-brandNeon flex items-center justify-between">
-            <span className="text-gray-400 text-[10px]">TURNAROUND</span>
+            <span className="text-gray-400 text-[10px]">FROM $499</span>
             <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Autonomous Data Analytics ($499)')"); }} className="font-bold hover:underline cursor-pointer">48 HOURS →</button>
           </div>
         </div>
@@ -1406,11 +1453,11 @@ export default function HomePage() {
                 <span className="text-brandOrange font-bold">WCAG AA</span>
               </div>
             </div>
-            <h3 className="text-lg font-bold mb-2 text-white">Generative UI/UX Design</h3>
+            <h3 className="text-lg font-bold mb-2 text-white">Generative UI/UX System</h3>
             <p className="text-gray-300 text-xs leading-relaxed">Production-ready wireframes, responsive interfaces, and design token architectures.</p>
           </div>
           <div className="mt-5 pt-3 border-t border-white/10 text-xs font-mono text-brandNeon flex items-center justify-between">
-            <span className="text-gray-400 text-[10px]">TURNAROUND</span>
+            <span className="text-gray-400 text-[10px]">FROM $999</span>
             <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Generative UI/UX System ($999)')"); }} className="font-bold hover:underline cursor-pointer">72 HOURS →</button>
           </div>
         </div>
@@ -1446,7 +1493,7 @@ export default function HomePage() {
             <p className="text-gray-300 text-xs leading-relaxed">Automated stress-testing harnesses, prompt injection audits, and semantic drift matrices.</p>
           </div>
           <div className="mt-5 pt-3 border-t border-white/10 text-xs font-mono text-purple-300 flex items-center justify-between">
-            <span className="text-gray-400 text-[10px]">TURNAROUND</span>
+            <span className="text-gray-400 text-[10px]">FROM $1,499</span>
             <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('AI Agent Evaluation Suite ($1,499)')"); }} className="font-bold hover:underline cursor-pointer">5 DAYS →</button>
           </div>
         </div>
@@ -1485,7 +1532,7 @@ export default function HomePage() {
             <p className="text-gray-300 text-xs leading-relaxed">API microservices and database engineering deployed at lightning speed.</p>
           </div>
           <div className="mt-5 pt-3 border-t border-white/10 text-xs font-mono text-brandNeon flex items-center justify-between">
-            <span className="text-gray-400 text-[10px]">TURNAROUND</span>
+            <span className="text-gray-400 text-[10px]">FROM $1,999</span>
             <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Full-Stack AI MVP ($1,999)')"); }} className="font-bold hover:underline cursor-pointer">7 DAYS →</button>
           </div>
         </div>
@@ -1971,28 +2018,31 @@ export default function HomePage() {
         </table>
       </div>
 
-      <div className="mb-10 rounded-2xl p-5 bg-[#02242e] border border-brandNeon/40 shadow-[0_0_30px_rgba(0,255,170,0.1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="mb-10 rounded-2xl p-5 sm:p-6 bg-[#02242e] border border-brandNeon/45 shadow-[0_0_30px_rgba(0,255,170,0.12)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm sm:text-base font-bold text-white">🛡 Not ready to pay upfront? Start with a Complimentary 24h Staging Benchmark ($0)</h3>
-          <p className="text-xs text-slate-300 mt-0.5">We run an isolated dry-run audit on 1 staging endpoint or sample schema and deliver the defect report asynchronously before you spend $1.</p>
+          <p className="text-[11px] font-mono uppercase tracking-wider text-brandNeon font-bold mb-1">Zero-Risk Entry Point</p>
+          <h3 className="text-sm sm:text-base font-bold text-white">🛡 Start with a free 24h async dry-run on 1 pipeline or endpoint—zero discovery calls, 100% repo &amp; IP ownership.</h3>
+          <p className="text-xs text-slate-300 mt-1">We run an isolated dry-run audit on your staging endpoint, repo, or sample schema and deliver the defect &amp; architecture report asynchronously before you commit $1.</p>
         </div>
         <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Complimentary 24h Staging Benchmark')"); }} className="shrink-0 px-5 py-2.5 rounded-full bg-brandNeon hover:bg-brandGreen text-black font-extrabold text-xs font-mono transition shadow-[0_0_20px_rgba(0,255,170,0.45)] whitespace-nowrap cursor-pointer">
-          Claim Free 24h Audit →
+          Start Free 24h Dry-Run →
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="p-6 rounded-3xl flex flex-col justify-between bg-white/[0.03] border border-white/10" data-tilt data-tilt-max="6">
           <div>
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-brandNeon/10 border border-brandNeon/30 text-[10px] font-mono font-bold text-brandNeon mb-3">48-Hour Turnaround</div>
             <h3 className="text-lg font-bold mb-2 text-white">Autonomous Data Analytics Sprint</h3>
-            <p className="text-xs text-gray-300 mb-6">48-Hour Turnaround | Executive BI Dashboard | Cohort Analysis</p>
+            <p className="text-xs text-gray-300 mb-5">48-Hour Turnaround | Executive BI Dashboard | Cohort Analysis</p>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Starting at</div>
             <div className="text-3xl font-black mb-1 text-white">$499 <span className="text-xs font-normal text-brandNeon font-mono">USD</span></div>
-            <div className="text-xs font-mono text-brandGreen mb-6">Fixed Diagnostic Sprint</div>
+            <div className="text-xs font-mono text-brandGreen mb-6">Fixed-Scope Sprint · 48h</div>
             <ul className="space-y-3 text-xs text-gray-300 border-t border-white/10 pt-6 mb-8">
               <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> 48-hour autonomous delivery</li>
-              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> 2 BI dashboards & ETL scripts</li>
+              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> 2 BI dashboards &amp; ETL scripts</li>
               <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> Automated data cleansing harness</li>
-              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> Full source files & SQL schemas</li>
+              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> Full source files &amp; SQL schemas</li>
             </ul>
           </div>
           <div className="space-y-2">
@@ -2001,7 +2051,7 @@ export default function HomePage() {
             </button>
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono px-1 pt-0.5">
               <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Autonomous Data Analytics ($499)')"); }} className="text-slate-300 hover:text-white transition cursor-pointer">
-                Submit Specs Form ↓
+                Submit Async Spec ↓
               </button>
               <a href="https://pages.razorpay.com/nexalyticsai" target="_blank" rel="noopener noreferrer" className="text-brandNeon hover:underline">
                 Razorpay ↗
@@ -2013,12 +2063,14 @@ export default function HomePage() {
         <div className="relative p-6 rounded-3xl flex flex-col justify-between border-2 border-brandOrange bg-[#064d60]/40 shadow-[0_0_40px_rgba(255,89,0,0.25)]" data-tilt data-tilt-max="6">
           <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brandOrange text-black text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Most Popular</span>
           <div>
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-brandOrange/15 border border-brandOrange/40 text-[10px] font-mono font-bold text-brandOrange mb-3">72-Hour Delivery</div>
             <h3 className="text-lg font-bold mb-2 text-white">Generative UI/UX System</h3>
-            <p className="text-xs text-gray-300 mb-6">72-Hour Delivery | 10 High-Fidelity Screens | Design Tokens</p>
+            <p className="text-xs text-gray-300 mb-5">72-Hour Delivery | 10 High-Fidelity Screens | Design Tokens</p>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Starting at</div>
             <div className="text-3xl font-black mb-1 text-white">$999 <span className="text-xs font-normal text-brandOrange font-mono">USD</span></div>
-            <div className="text-xs font-mono text-brandGreen mb-6">Fixed Architecture Sprint</div>
+            <div className="text-xs font-mono text-brandGreen mb-6">Fixed-Scope Sprint · 72h</div>
             <ul className="space-y-3 text-xs text-gray-300 border-t border-white/10 pt-6 mb-8">
-              <li className="flex items-center gap-2"><span className="text-brandOrange">✓</span> Full UX wireframes & prototypes</li>
+              <li className="flex items-center gap-2"><span className="text-brandOrange">✓</span> Full UX wireframes &amp; prototypes</li>
               <li className="flex items-center gap-2"><span className="text-brandOrange">✓</span> Complete design system tokens</li>
               <li className="flex items-center gap-2"><span className="text-brandOrange">✓</span> Responsive React / Next.js UI</li>
               <li className="flex items-center gap-2"><span className="text-brandOrange">✓</span> 24/7 AI concierge integration</li>
@@ -2030,7 +2082,7 @@ export default function HomePage() {
             </button>
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono px-1 pt-0.5">
               <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Generative UI/UX System ($999)')"); }} className="text-slate-300 hover:text-white transition cursor-pointer">
-                Submit Specs Form ↓
+                Submit Async Spec ↓
               </button>
               <a href="https://pages.razorpay.com/nexalyticsai" target="_blank" rel="noopener noreferrer" className="text-brandNeon hover:underline">
                 Razorpay ↗
@@ -2040,17 +2092,19 @@ export default function HomePage() {
         </div>
 
         <div className="relative p-6 rounded-3xl flex flex-col justify-between border border-purple-400/40 bg-[#064d60]/30 shadow-[0_0_35px_rgba(168,85,247,0.2)]" data-tilt data-tilt-max="6">
-          <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-purple-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Security & Audit</span>
+          <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-purple-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Security &amp; Audit</span>
           <div>
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-[10px] font-mono font-bold text-purple-300 mb-3">5-Day Sprint</div>
             <h3 className="text-lg font-bold mb-2 text-white">AI Agent Evaluation Suite</h3>
-            <p className="text-xs text-gray-300 mb-6">5-Day Sprint | 1,000+ Edge Fuzzing | Drift Benchmarks</p>
+            <p className="text-xs text-gray-300 mb-5">5-Day Sprint | 1,000+ Edge Fuzzing | Drift Benchmarks</p>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Starting at</div>
             <div className="text-3xl font-black mb-1 text-white">$1,499 <span className="text-xs font-normal text-purple-300 font-mono">USD</span></div>
-            <div className="text-xs font-mono text-brandGreen mb-6">Fixed Security Sprint</div>
+            <div className="text-xs font-mono text-brandGreen mb-6">Fixed-Scope Sprint · 5 Days</div>
             <ul className="space-y-3 text-xs text-gray-300 border-t border-white/10 pt-6 mb-8">
               <li className="flex items-center gap-2"><span className="text-purple-400">✓</span> Automated stress-testing harness</li>
               <li className="flex items-center gap-2"><span className="text-purple-400">✓</span> Prompt injection vulnerability audit</li>
-              <li className="flex items-center gap-2"><span className="text-purple-400">✓</span> Semantic drift & token spend scoring</li>
-              <li className="flex items-center gap-2"><span className="text-purple-400">✓</span> Telemetry dashboard & hardened repo</li>
+              <li className="flex items-center gap-2"><span className="text-purple-400">✓</span> Semantic drift &amp; token spend scoring</li>
+              <li className="flex items-center gap-2"><span className="text-purple-400">✓</span> Telemetry dashboard &amp; hardened repo</li>
             </ul>
           </div>
           <div className="space-y-2">
@@ -2059,7 +2113,7 @@ export default function HomePage() {
             </button>
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono px-1 pt-0.5">
               <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('AI Agent Evaluation Suite ($1,499)')"); }} className="text-slate-300 hover:text-white transition cursor-pointer">
-                Submit Specs Form ↓
+                Submit Async Spec ↓
               </button>
               <a href="https://pages.razorpay.com/nexalyticsai" target="_blank" rel="noopener noreferrer" className="text-brandNeon hover:underline">
                 Razorpay ↗
@@ -2070,15 +2124,17 @@ export default function HomePage() {
 
         <div className="p-6 rounded-3xl flex flex-col justify-between bg-white/[0.03] border border-white/10" data-tilt data-tilt-max="6">
           <div>
+            <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-cyan-400/15 border border-cyan-400/35 text-[10px] font-mono font-bold text-cyan-300 mb-3">7-Day Sprint</div>
             <h3 className="text-lg font-bold mb-2 text-white">Full-Stack AI MVP</h3>
-            <p className="text-xs text-gray-300 mb-6">7-Day Sprint | Production Next.js App | DB Integration</p>
+            <p className="text-xs text-gray-300 mb-5">7-Day Sprint | Production Next.js App | DB Integration</p>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Starting at</div>
             <div className="text-3xl font-black mb-1 text-white">$1,999 <span className="text-xs font-normal text-brandNeon font-mono">USD</span></div>
-            <div className="text-xs font-mono text-brandGreen mb-6">Fixed Build Sprint</div>
+            <div className="text-xs font-mono text-brandGreen mb-6">Fixed-Scope Sprint · 7 Days</div>
             <ul className="space-y-3 text-xs text-gray-300 border-t border-white/10 pt-6 mb-8">
               <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> Full Next.js + DB Stack</li>
-              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> REST APIs & Microservices</li>
+              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> REST APIs &amp; Microservices</li>
               <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> GitHub Repository transfer</li>
-              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> Automated QA & Cloud deploy</li>
+              <li className="flex items-center gap-2"><span className="text-brandGreen">✓</span> Automated QA &amp; Cloud deploy</li>
             </ul>
           </div>
           <div className="space-y-2">
@@ -2087,7 +2143,7 @@ export default function HomePage() {
             </button>
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono px-1 pt-0.5">
               <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, "selectSprintOption('Full-Stack AI MVP ($1,999)')"); }} className="text-slate-300 hover:text-white transition cursor-pointer">
-                Submit Specs Form ↓
+                Submit Async Spec ↓
               </button>
               <a href="https://pages.razorpay.com/nexalyticsai" target="_blank" rel="noopener noreferrer" className="text-brandNeon hover:underline">
                 Razorpay ↗
@@ -2279,13 +2335,13 @@ export default function HomePage() {
   <section id="inquiry" className="py-24 relative z-10 scroll-mt-20">
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
       <div className="text-center space-y-3">
-        <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Initialization</span>
-        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Nexalytics AI Staging & Inquiry Hub</h2>
+        <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Async 30-Second Intake</span>
+        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Submit Async Architecture Spec or Start Free Dry-Run</h2>
         <p className="text-gray-300 text-sm max-w-xl mx-auto">
-          Deploy an autonomous sprint or request an evaluation sandbox. 100% async — no discovery calls or WhatsApp required. Drop your technical specs below for an automated architectural proposal within 4 business hours.
+          Pick one of the 4 fixed-scope sprints (or the free 24h dry-run), paste your repo/endpoint or 2-line bottleneck, and submit in under 30 seconds. Async engineer reply in 4–12 business hours.
         </p>
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-brandGreen/10 border border-brandGreen/30 rounded-xl text-xs font-mono text-brandNeon mt-2">
-          <span>⚡</span><span>Zero-Risk Staging: Request a complimentary 24h benchmark audit on 1 staging endpoint.</span>
+          <span>🛡</span><span>Start with a free 24h async dry-run on 1 pipeline or endpoint—zero discovery calls, 100% repo &amp; IP ownership.</span>
         </div>
         <div className="flex items-center justify-center gap-2 pt-2 text-brandNeon font-mono text-xs">
           <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
@@ -2301,40 +2357,73 @@ export default function HomePage() {
         </div>
         <div id="contactReceiptDetails" className="bg-[#02141a] rounded-2xl p-4 border border-white/10 font-mono text-xs space-y-2 text-slate-300"></div>
         <div className="flex flex-col sm:flex-row gap-3">
-          <a href="https://pages.razorpay.com/nexalyticsai" target="_blank" rel="noopener noreferrer" className="flex-1 py-3.5 px-5 rounded-full bg-brandOrange hover:bg-brandOrangeHover text-black font-extrabold text-xs text-center">Skip Wait & Pay via Razorpay Now ⚡</a>
+          <a href="https://pages.razorpay.com/nexalyticsai" target="_blank" rel="noopener noreferrer" className="flex-1 py-3.5 px-5 rounded-full bg-brandOrange hover:bg-brandOrangeHover text-black font-extrabold text-xs text-center">Skip Wait &amp; Pay via Razorpay Now ⚡</a>
           <button type="button" onClick={(e) => { (window as any).handleClickExpr?.(e, 'resetContactForm()'); }} className="py-3.5 px-5 rounded-full bg-white/5 hover:bg-white/10 text-slate-200 border border-white/15 font-mono text-xs cursor-pointer">Submit Another Spec</button>
         </div>
       </div>
 
-      <form id="clientInquiryForm" onSubmit={(e) => { (window as any).handleSubmitExpr?.(e, 'handleContactSubmit(event)'); }} noValidate className="p-8 sm:p-10 space-y-6 rounded-3xl border border-white/20 bg-white/[0.03] shadow-2xl relative">
+      <form id="clientInquiryForm" onSubmit={(e) => { (window as any).handleSubmitExpr?.(e, 'handleContactSubmit(event)'); }} noValidate className="p-6 sm:p-9 space-y-5 rounded-3xl border border-white/20 bg-white/[0.03] shadow-2xl relative">
         <input type="text" id="contactHoney" name="_honey" tabIndex={-1} autoComplete="off" className="hidden" />
 
         <div id="contactErrorBox" className="hidden p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-mono"></div>
 
         <div>
-          <label htmlFor="inquiryName" className="block text-xs font-mono uppercase text-gray-300 mb-2">Full name *</label>
-          <input id="inquiryName" type="text" required placeholder="Your full name" className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm" />
-        </div>
-
-        <div>
-          <label htmlFor="inquiryEmail" className="block text-xs font-mono uppercase text-gray-300 mb-2">Work email (Primary Async Channel) *</label>
-          <input id="inquiryEmail" type="email" required placeholder="name@company.com" className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm" />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="inquiryContact" className="block text-xs font-mono uppercase text-gray-300 mb-2">Slack / Async Handle (Optional)</label>
-            <input id="inquiryContact" type="text" placeholder="Optional · Async delivery only (no calls)" className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm" />
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <label htmlFor="serviceSelectDropdown" className="block text-xs font-mono uppercase text-gray-300">1. Pick Your Sprint Track or Free 24h Dry-Run *</label>
+            <span id="syncedTimelineBadge" className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-brandNeon/10 border border-brandNeon/30 text-brandNeon">48-Hour Turnaround</span>
           </div>
-          <div>
-            <label htmlFor="inquiryRepo" className="block text-xs font-mono uppercase text-gray-300 mb-2">Target Repo / Staging URL</label>
-            <input id="inquiryRepo" type="text" placeholder="github.com/org/repo or staging link" className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm" />
-          </div>
-        </div>
 
-        <div>
-          <label htmlFor="serviceSelectDropdown" className="block text-xs font-mono uppercase text-gray-300 mb-2">Which sprint do you need? *</label>
-          <select id="serviceSelectDropdown" onChange={(e) => { const val = (e.target as any).value; (window as any).syncTimelineWithService?.(val); }} required className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
+            <button type="button" data-track-option="Autonomous Data Analytics ($499)" aria-pressed="true" onClick={(e) => { (window as any).handleClickExpr?.(e, "pickInquiryTrack('Autonomous Data Analytics ($499)')"); }} className="text-left p-3 rounded-xl border border-brandNeon bg-brandNeon/15 text-white transition cursor-pointer shadow-[0_0_16px_rgba(0,255,170,0.18)]">
+              <div className="flex items-center justify-between font-bold">
+                <span>Autonomous Data Analytics</span>
+                <span className="text-brandNeon">$499</span>
+              </div>
+              <div className="text-[11px] text-slate-300 mt-0.5">48-Hour Turnaround · ETL &amp; BI</div>
+            </button>
+
+            <button type="button" data-track-option="Generative UI/UX System ($999)" aria-pressed="false" onClick={(e) => { (window as any).handleClickExpr?.(e, "pickInquiryTrack('Generative UI/UX System ($999)')"); }} className="text-left p-3 rounded-xl border border-white/15 bg-[#02141a] text-slate-300 hover:border-brandNeon/50 transition cursor-pointer">
+              <div className="flex items-center justify-between font-bold">
+                <span>Generative UI/UX System</span>
+                <span className="text-brandOrange">$999</span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-0.5">72-Hour Delivery · Tokens &amp; UI</div>
+            </button>
+
+            <button type="button" data-track-option="AI Agent Evaluation Suite ($1,499)" aria-pressed="false" onClick={(e) => { (window as any).handleClickExpr?.(e, "pickInquiryTrack('AI Agent Evaluation Suite ($1,499)')"); }} className="text-left p-3 rounded-xl border border-white/15 bg-[#02141a] text-slate-300 hover:border-brandNeon/50 transition cursor-pointer">
+              <div className="flex items-center justify-between font-bold">
+                <span>AI Agent Evaluation Suite</span>
+                <span className="text-purple-300">$1,499</span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-0.5">5-Day Sprint · Fuzzing &amp; AST Guard</div>
+            </button>
+
+            <button type="button" data-track-option="Full-Stack AI MVP ($1,999)" aria-pressed="false" onClick={(e) => { (window as any).handleClickExpr?.(e, "pickInquiryTrack('Full-Stack AI MVP ($1,999)')"); }} className="text-left p-3 rounded-xl border border-white/15 bg-[#02141a] text-slate-300 hover:border-brandNeon/50 transition cursor-pointer">
+              <div className="flex items-center justify-between font-bold">
+                <span>Full-Stack AI MVP</span>
+                <span className="text-cyan-300">$1,999</span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-0.5">7-Day Sprint · Next.js + API + DB</div>
+            </button>
+
+            <button type="button" data-track-option="Complimentary 24h Staging Benchmark" aria-pressed="false" onClick={(e) => { (window as any).handleClickExpr?.(e, "pickInquiryTrack('Complimentary 24h Staging Benchmark')"); }} className="text-left p-3 rounded-xl border border-white/15 bg-[#02141a] text-slate-300 hover:border-brandNeon/50 transition cursor-pointer">
+              <div className="flex items-center justify-between font-bold">
+                <span>Free 24h Pipeline/Agent Dry-Run</span>
+                <span className="text-brandGreen">$0</span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-0.5">24h Async Audit · 1 Endpoint/Pipeline</div>
+            </button>
+
+            <button type="button" data-track-option="Enterprise Architecture Blueprint Review" aria-pressed="false" onClick={(e) => { (window as any).handleClickExpr?.(e, "pickInquiryTrack('Enterprise Architecture Blueprint Review')"); }} className="text-left p-3 rounded-xl border border-white/15 bg-[#02141a] text-slate-300 hover:border-brandNeon/50 transition cursor-pointer">
+              <div className="flex items-center justify-between font-bold">
+                <span>Custom Architecture Blueprint</span>
+                <span className="text-slate-300">Custom</span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Multi-Sprint / Custom Scope</div>
+            </button>
+          </div>
+
+          <select id="serviceSelectDropdown" onChange={(e) => { const val = (e.target as any).value; (window as any).syncTimelineWithService?.(val); }} required className="sr-only" aria-label="Selected Sprint Track">
             <option value="Autonomous Data Analytics ($499)">Autonomous Data Analytics ($499)</option>
             <option value="Generative UI/UX System ($999)">Generative UI/UX System ($999)</option>
             <option value="AI Agent Evaluation Suite ($1,499)">AI Agent Evaluation Suite ($1,499)</option>
@@ -2344,37 +2433,66 @@ export default function HomePage() {
           </select>
         </div>
 
-        <div>
-          <span className="block text-xs font-mono uppercase text-gray-300 mb-3">Target delivery window *</span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-gray-200">
-            <label className="flex items-center gap-3 p-3 bg-white/5 border border-white/10 rounded-xl cursor-pointer hover:border-brandNeon/50 transition">
-              <input type="radio" name="Delivery Timeline" value="Autonomous Sprint (48–72 Hours)" defaultChecked className="accent-brandNeon w-4 h-4" />
-              <span className="text-xs sm:text-sm">Autonomous Sprint (48–72 Hours)</span>
-            </label>
-            <label className="flex items-center gap-3 p-3 bg-white/5 border border-white/10 rounded-xl cursor-pointer hover:border-brandNeon/50 transition">
-              <input type="radio" name="Delivery Timeline" value="Agent Evaluation Sprint (5 Days)" className="accent-brandNeon w-4 h-4" />
-              <span className="text-xs sm:text-sm">Agent Evaluation Sprint (5 Days)</span>
-            </label>
-            <label className="flex items-center gap-3 p-3 bg-white/5 border border-white/10 rounded-xl cursor-pointer hover:border-brandNeon/50 transition">
-              <input type="radio" name="Delivery Timeline" value="Full-Stack Build (7 Days)" className="accent-brandNeon w-4 h-4" />
-              <span className="text-xs sm:text-sm">Full-Stack Build (7 Days)</span>
-            </label>
-            <label className="flex items-center gap-3 p-3 bg-white/5 border border-white/10 rounded-xl cursor-pointer hover:border-brandNeon/50 transition">
-              <input type="radio" name="Delivery Timeline" value="Complimentary 24h Dry-Run" className="accent-brandNeon w-4 h-4" />
-              <span className="text-xs sm:text-sm">Complimentary 24h Dry-Run Audit</span>
-            </label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="inquiryEmail" className="block text-xs font-mono uppercase text-gray-300 mb-1.5">2. Work Email (Async Reply) *</label>
+            <input id="inquiryEmail" type="email" required placeholder="you@company.com" className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm" />
+          </div>
+          <div>
+            <label htmlFor="inquiryRepo" className="block text-xs font-mono uppercase text-gray-300 mb-1.5">Repo URL or Endpoint (Optional)</label>
+            <input id="inquiryRepo" type="text" placeholder="github.com/org/repo or /v1/agent" className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm" />
           </div>
         </div>
 
         <div>
-          <label htmlFor="inquiryDetails" className="block text-xs font-mono uppercase text-gray-300 mb-2">Technical requirements or bottleneck details *</label>
-          <textarea id="inquiryDetails" rows={4} required placeholder="Share your data sources, current pipeline bottleneck, agent endpoints, or staging requirements..." className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm"></textarea>
+          <label htmlFor="inquiryDetails" className="block text-xs font-mono uppercase text-gray-300 mb-1.5">3. Repo / Endpoint or Bottleneck (2 Lines) *</label>
+          <textarea id="inquiryDetails" rows={2} required placeholder="Paste your repo/staging endpoint or 2-line bottleneck (e.g. silent JSON drift on tool calls, ETL lag, or MVP spec)..." className="w-full bg-[#02242e] border border-white/20 p-3.5 text-white rounded-xl focus:border-brandNeon outline-none text-sm"></textarea>
         </div>
 
+        <details className="rounded-xl border border-white/10 bg-[#02141a]/70 px-4 py-2.5 text-xs">
+          <summary className="cursor-pointer font-mono text-slate-300 hover:text-brandNeon transition select-none">
+            + Optional: Add Name, Async Handle, or Override Delivery Window
+          </summary>
+          <div className="pt-3 mt-3 border-t border-white/10 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="inquiryName" className="block text-[11px] font-mono uppercase text-gray-400 mb-1">Your Name (Optional)</label>
+                <input id="inquiryName" type="text" placeholder="Optional · e.g. Alex Chen" className="w-full bg-[#02242e] border border-white/20 p-2.5 text-white rounded-xl focus:border-brandNeon outline-none text-xs" />
+              </div>
+              <div>
+                <label htmlFor="inquiryContact" className="block text-[11px] font-mono uppercase text-gray-400 mb-1">Slack / Async Handle (Optional)</label>
+                <input id="inquiryContact" type="text" placeholder="Optional · Async only (no calls)" className="w-full bg-[#02242e] border border-white/20 p-2.5 text-white rounded-xl focus:border-brandNeon outline-none text-xs" />
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[11px] font-mono uppercase text-gray-400 mb-2">Delivery Window (Auto-Synced)</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-200">
+                <label className="flex items-center gap-2.5 p-2.5 bg-white/5 border border-white/10 rounded-lg cursor-pointer hover:border-brandNeon/50 transition">
+                  <input type="radio" name="Delivery Timeline" value="Autonomous Sprint (48–72 Hours)" defaultChecked className="accent-brandNeon w-3.5 h-3.5" />
+                  <span>Autonomous Sprint (48–72 Hours)</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 bg-white/5 border border-white/10 rounded-lg cursor-pointer hover:border-brandNeon/50 transition">
+                  <input type="radio" name="Delivery Timeline" value="Agent Evaluation Sprint (5 Days)" className="accent-brandNeon w-3.5 h-3.5" />
+                  <span>Agent Evaluation Sprint (5 Days)</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 bg-white/5 border border-white/10 rounded-lg cursor-pointer hover:border-brandNeon/50 transition">
+                  <input type="radio" name="Delivery Timeline" value="Full-Stack Build (7 Days)" className="accent-brandNeon w-3.5 h-3.5" />
+                  <span>Full-Stack Build (7 Days)</span>
+                </label>
+                <label className="flex items-center gap-2.5 p-2.5 bg-white/5 border border-white/10 rounded-lg cursor-pointer hover:border-brandNeon/50 transition">
+                  <input type="radio" name="Delivery Timeline" value="Complimentary 24h Dry-Run" className="accent-brandNeon w-3.5 h-3.5" />
+                  <span>Complimentary 24h Dry-Run Audit</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
         <button id="submitBtn" type="submit" className="w-full bg-brandOrange hover:bg-brandOrangeHover text-black font-extrabold py-4 rounded-full uppercase tracking-wider transition text-sm shadow-[0_0_25px_rgba(255,89,0,0.45)] hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
-          <span>Initialize Sandbox Pipeline (Zero-Call Async) →</span>
+          <span>Submit Async Architecture Spec (&lt;30s) →</span>
         </button>
-        <p className="text-center text-[11px] font-mono text-slate-400">🛡 100% Async Delivery · Sanitized Schemas Only (No Raw PII/Secrets) · Zero Calls</p>
+        <p className="text-center text-[11px] font-mono text-slate-400">🛡 Start with a free 24h async dry-run on 1 pipeline or endpoint—zero discovery calls, 100% repo &amp; IP ownership.</p>
       </form>
     </div>
   </section>
