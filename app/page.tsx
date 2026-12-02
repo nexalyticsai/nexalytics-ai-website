@@ -1029,7 +1029,7 @@ export default function HomePage() {
           </div>
 
           <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-5 text-xs font-medium">
-            <a href="#why-nexalytics" className="text-slate-300 hover:text-brandNeon transition">Why Nexalytics</a>
+            <a href="#why-nexalytics ai" className="text-slate-300 hover:text-brandNeon transition">Why Nexalytics AI</a>
             <a href="#async-protocol" className="text-slate-300 hover:text-brandNeon transition">How It Works</a>
             <a href="#sandbox" className="text-slate-300 hover:text-brandNeon transition flex items-center gap-1.5">
               <span>Live Guard</span>
