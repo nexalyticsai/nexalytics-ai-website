@@ -1028,19 +1028,19 @@ export default function HomePage() {
             </div>
           </div>
 
-          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-5 text-xs font-medium">
-            <a href="#why-nexalytics ai" className="text-slate-300 hover:text-brandNeon transition">Why Nexalytics AI</a>
-            <a href="#async-protocol" className="text-slate-300 hover:text-brandNeon transition">How It Works</a>
-            <a href="#sandbox" className="text-slate-300 hover:text-brandNeon transition flex items-center gap-1.5">
+          <nav aria-label="Primary Navigation" className="hidden xl:flex items-center gap-4 text-xs font-medium">
+            <a href="#why-nexalytics" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">Why Nexalytics</a>
+            <a href="#async-protocol" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">How It Works</a>
+            <a href="#sandbox" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap inline-flex items-center gap-1.5">
               <span>Live Guard</span>
               <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-brandOrange/15 border border-brandOrange/35 text-brandOrange">DEMO</span>
             </a>
-            <a href="#services" className="text-slate-300 hover:text-brandNeon transition">Capabilities</a>
-            <a href="#specs" className="text-slate-300 hover:text-brandNeon transition">Blueprints</a>
-            <a href="#case-studies" className="text-slate-300 hover:text-brandNeon transition">Case Studies</a>
-            <a href="#pricing" className="text-slate-300 hover:text-brandNeon transition">Sprints</a>
-            <a href="#security" className="text-slate-300 hover:text-brandNeon transition">Security</a>
-            <a href="#faq" className="text-slate-300 hover:text-brandNeon transition">FAQ</a>
+            <a href="#services" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">Capabilities</a>
+            <a href="#specs" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">Blueprints</a>
+            <a href="#case-studies" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">Case Studies</a>
+            <a href="#pricing" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">Sprints</a>
+            <a href="#security" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">Security</a>
+            <a href="#faq" className="text-slate-300 hover:text-brandNeon transition whitespace-nowrap">FAQ</a>
           </nav>
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
@@ -1099,7 +1099,7 @@ export default function HomePage() {
             <span className="text-[10px] font-mono text-slate-400">100% Async</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-xs font-medium">
-            <a href="#why-nexalytics ai" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Why Nexalytics AI</a>
+            <a href="#why-nexalytics" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Why Nexalytics AI</a>
             <a href="#async-protocol" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">How It Works</a>
             <a href="#sandbox" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Live Guard Demo</a>
             <a href="#services" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Capabilities</a>
@@ -1313,7 +1313,7 @@ export default function HomePage() {
       {/* =====================================================================
           4. WHY NEXALYTICS AI: 3 PRODUCTION FAILURE MODES (ENTERPRISE BOTTLENECKS)
       ===================================================================== */}
-      <section id="why-nexalytics ai" className="py-20 relative z-10 scroll-mt-20">
+      <section id="why-nexalytics" className="py-20 relative z-10 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="max-w-3xl">
             <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Why Nexalytics AI</span>
@@ -2704,7 +2704,7 @@ export default function HomePage() {
             <h4 className="text-xs font-mono uppercase tracking-wider text-white">Network &amp; Assets</h4>
             <ul className="space-y-2 text-xs">
               <li><a href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac?source=copy_link" target="_blank" rel="noopener noreferrer" className="hover:text-brandNeon transition">Architecture &amp; POC Hub ↗</a></li>
-              <li><a href="#why-nexalytics ai" className="hover:text-brandNeon transition">Why Nexalytics AI</a></li>
+              <li><a href="#why-nexalytics" className="hover:text-brandNeon transition">Why Nexalytics AI</a></li>
               <li><a href="#services" className="hover:text-brandNeon transition">Capabilities &amp; Sprints</a></li>
               <li><a href="#specs" className="hover:text-brandNeon transition">Systems Specs &amp; Blueprints</a></li>
               <li><a href="#benchmarks" className="hover:text-brandNeon transition">Telemetry Benchmarks</a></li>
