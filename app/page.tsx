@@ -1099,7 +1099,7 @@ export default function HomePage() {
             <span className="text-[10px] font-mono text-slate-400">100% Async</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-xs font-medium">
-            <a href="#why-nexalytics" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Why Nexalytics</a>
+            <a href="#why-nexalytics ai" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Why Nexalytics AI</a>
             <a href="#async-protocol" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">How It Works</a>
             <a href="#sandbox" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Live Guard Demo</a>
             <a href="#services" onClick={(e) => { (window as any).handleClickExpr?.(e, 'toggleMobileMenu(false)'); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-slate-200 hover:text-brandNeon">Capabilities</a>
@@ -1230,7 +1230,7 @@ export default function HomePage() {
               <div className="absolute -inset-4 bg-gradient-to-tr from-brandNeon/20 via-cyan-500/15 to-transparent blur-2xl rounded-2xl -z-10 pointer-events-none"></div>
               <div className="rounded-2xl border border-brandNeon/35 bg-[#01161d]/95 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.85)]" data-tilt data-tilt-max="6">
                 <div className="flex items-center justify-between px-2 pb-2.5 border-b border-white/10 text-[10px] font-mono text-slate-400">
-                  <span className="text-brandNeon font-bold">NEXALYTICS_RUNTIME_TOPOLOGY</span>
+                  <span className="text-brandNeon font-bold">NEXALYTICSAI_RUNTIME_TOPOLOGY</span>
                   <span>ZERO_CALL · ASYNC_PR</span>
                 </div>
                 <img
@@ -1311,12 +1311,12 @@ export default function HomePage() {
       </section>
 
       {/* =====================================================================
-          4. WHY NEXALYTICS: 3 PRODUCTION FAILURE MODES (ENTERPRISE BOTTLENECKS)
+          4. WHY NEXALYTICS AI: 3 PRODUCTION FAILURE MODES (ENTERPRISE BOTTLENECKS)
       ===================================================================== */}
-      <section id="why-nexalytics" className="py-20 relative z-10 scroll-mt-20">
+      <section id="why-nexalytics ai" className="py-20 relative z-10 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="max-w-3xl">
-            <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Why Nexalytics</span>
+            <span className="text-xs font-mono text-brandNeon uppercase tracking-widest">Why Nexalytics AI</span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
               Engineering Velocity Should Be an Enabler, Not a Bottleneck
             </h2>
