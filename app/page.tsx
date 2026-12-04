@@ -1045,7 +1045,7 @@ export default function HomePage() {
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             <a
-              href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac?source=copy_link"
+              href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac"
               target="_blank"
               rel="noopener noreferrer"
               className="text-brandNeon hover:bg-brandNeon/15 transition text-[11px] font-mono px-3 py-1.5 rounded-lg bg-[#032029] border border-brandNeon/30 whitespace-nowrap"
