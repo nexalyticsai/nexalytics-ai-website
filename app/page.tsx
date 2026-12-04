@@ -1196,7 +1196,7 @@ export default function HomePage() {
                   <span className="font-mono text-xs">↓</span>
                 </a>
                 <a
-                  href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac?source=copy_link"
+                  href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-brandNeon hover:underline font-mono text-xs px-2 py-2 flex items-center gap-1"
@@ -2703,7 +2703,7 @@ export default function HomePage() {
           <div className="space-y-3">
             <h4 className="text-xs font-mono uppercase tracking-wider text-white">Network &amp; Assets</h4>
             <ul className="space-y-2 text-xs">
-              <li><a href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac?source=copy_link" target="_blank" rel="noopener noreferrer" className="hover:text-brandNeon transition">Architecture &amp; POC Hub ↗</a></li>
+              <li><a href="https://shine-rayon-459.notion.site/Nexalytics-AI-Architecture-7-Day-POC-Hub-3e6b247e791b80eaa94ef0f426086dac" target="_blank" rel="noopener noreferrer" className="hover:text-brandNeon transition">Architecture &amp; POC Hub ↗</a></li>
               <li><a href="#why-nexalytics" className="hover:text-brandNeon transition">Why Nexalytics AI</a></li>
               <li><a href="#services" className="hover:text-brandNeon transition">Capabilities &amp; Sprints</a></li>
               <li><a href="#specs" className="hover:text-brandNeon transition">Systems Specs &amp; Blueprints</a></li>
